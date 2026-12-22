@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sorting Visualizer</title>
-  <meta name="description" content="Watch bubble, selection, insertion and merge sort run step by step, with live comparison and swap counts.">
+  <meta name="description" content="Watch bubble, selection, insertion, merge, quick and heap sort run step by step, with live comparison and swap counts.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,6 +23,8 @@
         <label><input type="radio" name="algo" value="selection"><span>Selection</span></label>
         <label><input type="radio" name="algo" value="insertion"><span>Insertion</span></label>
         <label><input type="radio" name="algo" value="merge"><span>Merge</span></label>
+        <label><input type="radio" name="algo" value="quick"><span>Quick</span></label>
+        <label><input type="radio" name="algo" value="heap"><span>Heap</span></label>
       </div>
 
       <div class="sliders">
@@ -46,7 +48,9 @@
       <div id="bars" class="bars"></div>
     </section>
 
-    <section class="readout" aria-live="polite">
+    <p id="announce" class="sr" role="status"></p>
+
+    <section class="readout" aria-label="Results">
       <dl class="stats">
         <div><dt>Comparisons</dt><dd id="cmp">0</dd></div>
         <div><dt>Swaps / writes</dt><dd id="swp">0</dd></div>

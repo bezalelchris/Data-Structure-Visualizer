@@ -59,12 +59,14 @@ body {
   font-size: 1.0625rem;
 }
 
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Controls */
 .controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 28px;
+  gap: 16px 20px;
   padding: 16px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -88,7 +90,7 @@ body {
 
 .algos span {
   display: block;
-  padding: 8px 14px;
+  padding: 8px 12px;
   font-weight: 500;
   cursor: pointer;
   border-right: 1px solid var(--line);
@@ -115,7 +117,7 @@ body {
   margin-left: 4px;
 }
 
-.slider input { width: 150px; accent-color: var(--ink); }
+.slider input { width: 112px; accent-color: var(--ink); }
 
 .actions { margin-left: auto; display: flex; gap: 8px; }
 
@@ -213,8 +215,10 @@ body {
   .actions .btn { flex: 1; }
   .readout { grid-template-columns: 1fr; }
   .stats { gap: 20px; flex-wrap: wrap; }
-  .algos { display: flex; width: 100%; }
-  .algos label { flex: 1; text-align: center; }
+  .algos { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  .algos label:nth-child(-n + 3) span { border-bottom: 1px solid var(--line); }
+  .algos label:nth-child(3) span { border-right: 0; }
+  .algos label { text-align: center; }
   .algos span { padding: 8px 4px; font-size: 0.9375rem; }
   .legend { flex-wrap: wrap; gap: 8px 16px; }
   .bars { height: 300px; }

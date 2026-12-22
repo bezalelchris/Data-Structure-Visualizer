@@ -8,6 +8,7 @@ const cmpEl = document.getElementById('cmp');
 const swpEl = document.getElementById('swp');
 const bigOEl = document.getElementById('big-o');
 const aboutEl = document.getElementById('about');
+const announceEl = document.getElementById('announce');
 const algoInputs = document.querySelectorAll('input[name="algo"]');
 
 const ALGOS = {
@@ -27,9 +28,18 @@ const ALGOS = {
     bigO: 'O(n log n)',
     about: 'Splits the array in half, sorts each half, then merges them. Counts writes instead of swaps.',
   },
+  quick: {
+    bigO: 'O(n log n) avg',
+    about: 'Picks a pivot, moves smaller values to its left, then sorts each side. O(n²) if the pivots keep splitting badly.',
+  },
+  heap: {
+    bigO: 'O(n log n)',
+    about: 'Arranges the array as a max-heap (a binary tree), then repeatedly moves the root, the largest value, to the end.',
+  },
 };
 
 let array = [];
+let maxValue = 1;
 let bars = [];
 let running = false;
 let stopRequested = false;
@@ -65,19 +75,18 @@ function describeAlgo() {
 
 function render() {
   barsEl.innerHTML = '';
-  const max = Math.max(...array);
+  maxValue = Math.max(...array);
   bars = array.map((v) => {
     const bar = document.createElement('div');
     bar.className = 'bar';
-    bar.style.height = `${(v / max) * 100}%`;
+    bar.style.height = `${(v / maxValue) * 100}%`;
     barsEl.appendChild(bar);
     return bar;
   });
 }
 
 function setHeight(i) {
-  const max = Math.max(...array);
-  bars[i].style.height = `${(array[i] / max) * 100}%`;
+  bars[i].style.height = `${(array[i] / maxValue) * 100}%`;
 }
 
 function mark(indices, cls) {
@@ -115,6 +124,7 @@ async function swap(i, j) {
   setHeight(j);
   await sleep();
   unmark([i, j], 'swap');
+  if (stopRequested) throw new Error('stopped');
 }
 
 async function bubbleSort() {
@@ -167,13 +177,65 @@ async function mergeSort(lo = 0, hi = array.length - 1) {
   const left = array.slice(lo, mid + 1);
   const right = array.slice(mid + 1, hi + 1);
   let i = 0, j = 0, k = lo;
-  while (i < left.length && j < right.length) {
-    await compare(lo + i, mid + 1 + j);
-    array[k] = left[i] <= right[j] ? left[i++] : right[j++];
-    await write(k++);
+  try {
+    while (i < left.length && j < right.length) {
+      await compare(lo + i, mid + 1 + j);
+      array[k] = left[i] <= right[j] ? left[i++] : right[j++];
+      await write(k++);
+    }
+    while (i < left.length) { array[k] = left[i++]; await write(k++); }
+    while (j < right.length) { array[k] = right[j++]; await write(k++); }
+  } catch (err) {
+    // Stopped mid-merge: the values not yet written back exist only in left/right.
+    // Put them back so the array keeps every value.
+    for (const v of [...left.slice(i), ...right.slice(j)]) array[k++] = v;
+    throw err;
   }
-  while (i < left.length) { array[k] = left[i++]; await write(k++); }
-  while (j < right.length) { array[k] = right[j++]; await write(k++); }
+}
+
+async function quickSort(lo = 0, hi = array.length - 1) {
+  if (lo > hi) return;
+  // Middle value as pivot, parked at the end, so already-sorted input isn't the worst case.
+  const mid = Math.floor((lo + hi) / 2);
+  if (mid !== hi) await swap(mid, hi);
+  let split = lo;
+  for (let i = lo; i < hi; i++) {
+    await compare(i, hi);
+    if (array[i] < array[hi]) {
+      if (i !== split) await swap(i, split);
+      split++;
+    }
+  }
+  if (split !== hi) await swap(split, hi);
+  mark([split], 'done');
+  await quickSort(lo, split - 1);
+  await quickSort(split + 1, hi);
+}
+
+async function heapSort() {
+  const n = array.length;
+  for (let i = Math.floor(n / 2) - 1; i >= 0; i--) await siftDown(i, n);
+  for (let end = n - 1; end > 0; end--) {
+    await swap(0, end);
+    mark([end], 'done');
+    await siftDown(0, end);
+  }
+}
+
+// Move array[i] down until both children are smaller. Children of i are 2i+1 and 2i+2.
+async function siftDown(i, size) {
+  for (;;) {
+    let largest = i;
+    for (const child of [2 * i + 1, 2 * i + 2]) {
+      if (child < size) {
+        await compare(largest, child);
+        if (array[child] > array[largest]) largest = child;
+      }
+    }
+    if (largest === i) return;
+    await swap(i, largest);
+    i = largest;
+  }
 }
 
 async function write(k) {
@@ -197,6 +259,7 @@ async function finish() {
 function setRunning(state) {
   running = state;
   runBtn.textContent = state ? 'Stop' : 'Sort';
+  if (state) announceEl.textContent = 'Sorting';
   shuffleBtn.disabled = state;
   sizeInput.disabled = state;
   algoInputs.forEach((input) => { input.disabled = state; });
@@ -216,12 +279,16 @@ async function run() {
   updateStats();
   setRunning(true);
 
-  const algo = { bubble: bubbleSort, selection: selectionSort, insertion: insertionSort, merge: mergeSort }[selectedAlgo()];
+  const algo = { bubble: bubbleSort, selection: selectionSort, insertion: insertionSort, merge: mergeSort, quick: quickSort, heap: heapSort }[selectedAlgo()];
   try {
     await algo();
+    announceEl.textContent = `Sorted with ${comparisons} comparisons and ${swaps} swaps or writes`;
     await finish();
   } catch (err) {
-    bars.forEach((b) => b.classList.remove('compare', 'swap'));
+    if (err.message !== 'stopped') throw err;
+    announceEl.textContent = 'Stopped';
+    // Redraw what's in the array; Sort then carries on from here.
+    render();
   } finally {
     setRunning(false);
   }
